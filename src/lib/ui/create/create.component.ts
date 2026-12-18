@@ -88,6 +88,8 @@ export class CreateUserComponent extends FormBaseComponent<User> implements OnIn
     if (!this.formGroup.valid) return;
     const entity = this.getEntityFromForm();
     entity.loginAccess = this.formGroup.get('loginAccess')?.value === true;
+    // The Active switch, ON unless turned off.
+    entity.isActive = this.formGroup.get('isActive')?.value !== false;
     // An ABSENT `username` lets the server default it to the email; an empty one would arrive as null,
     // which the server reads as "no login". So a blank username is left out, never sent.
     if (!entity.username?.trim() || !entity.loginAccess) {

@@ -52,8 +52,13 @@ export class EditUserComponent extends BaseComponent implements OnDestroy {
     name: new FormControl('', []),
     gender: new FormControl(null, []),
     birth: new FormControl(null, [minAgeWhenEntered(18)]),
-    nationalId: new FormControl('', [Validators.maxLength(50)])
+    nationalId: new FormControl('', [Validators.maxLength(50)]),
+    // The Active switch: saved through its own endpoint, not the profile PATCH.
+    isActive: new FormControl(true, { nonNullable: true })
   });
+
+  /** True while the Active switch is being saved. */
+  readonly savingActive = signal(false);
 
   /** The tenant's `user_management.login_access_user`: the invite is offered only while it is on. */
   protected readonly canLogIn = tenantLoginAccess('user');
@@ -98,8 +103,10 @@ export class EditUserComponent extends BaseComponent implements OnDestroy {
   private readonly selectEffect = effect(() => {
     const user = this.user();
     if (!user) return;
-    const patched = { ...user, birth: user.birth ? DatetimeService.toJSDate(user.birth) : null } as User;
+    const patched = { ...user, birth: user.birth ? DatetimeService.toJSDate(user.birth) : null, isActive: user.isActive !== false } as User;
     this.formGroup.patchValue(patched);
+    // What is saved is shown: the switch is not "changed" until the operator flips it.
+    this.formGroup.controls.isActive.markAsPristine();
   });
 
   private readonly busyEffect = effect(() => {
@@ -113,7 +120,13 @@ export class EditUserComponent extends BaseComponent implements OnDestroy {
   });
 
   onUpdate() {
-    if (this.formGroup.dirty && this.formGroup.valid) {
+    const activeControl = this.formGroup.controls.isActive;
+    if (activeControl.dirty) {
+      this.saveActive(activeControl.value === true);
+    }
+
+    const profileDirty = Object.entries(this.formGroup.controls).some(([key, control]) => key !== 'isActive' && control.dirty);
+    if (profileDirty && this.formGroup.valid) {
       this.sb.user.update(
         this.user()?.id,
         new User({
@@ -136,6 +149,30 @@ export class EditUserComponent extends BaseComponent implements OnDestroy {
         newPasswordConfirmation: this.formGroupCredentails.controls.confirmPassword.value
       });
     }
+  }
+
+  /**
+   * `PATCH /v1/users/{id}/active`. A 422 (yourself, an AI employee, a system record, the last manager) is shown by
+   * the global error toast with the server's message, and the switch goes back to what is saved.
+   */
+  private saveActive(isActive: boolean): void {
+    const user = this.user();
+    if (!user?.id || this.savingActive()) return;
+    this.savingActive.set(true);
+    this.subscriptions.push(
+      this.sb.setUserActive(user.id, isActive).subscribe({
+        next: () => {
+          this.savingActive.set(false);
+          this.notify.success(isActive ? 'The user can sign in again.' : 'The user is switched off and signed out everywhere.', 'Success');
+          this.sb.user.getById(user.id, 'roles,permissions,image');
+        },
+        error: () => {
+          this.savingActive.set(false);
+          this.formGroup.controls.isActive.setValue(user.isActive !== false);
+          this.formGroup.controls.isActive.markAsPristine();
+        }
+      })
+    );
   }
 
   /**
