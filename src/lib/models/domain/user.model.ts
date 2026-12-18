@@ -30,6 +30,8 @@ export interface IUser {
   confirmed?: boolean | undefined;
   password?: string;
   logged?: boolean | undefined;
+  /** The Active switch: off means the user cannot sign in (`PATCH /users/{id}/active`). */
+  isActive?: boolean | undefined;
   roles?: Role[] | undefined
   permissions?: Permission[] | undefined
 }
@@ -57,6 +59,18 @@ export interface IUser {
         }
       }
     }},
+    // Only a switched-off user shows a badge.
+    { key: 'isActive', label: 'Status', opt: {
+      formatter: {
+        displayAs: 'badge',
+        valueMap: {
+          true: { label: '', color: 'secondary' },
+          false: { label: 'Inactive', color: 'danger' },
+          '1': { label: '', color: 'secondary' },
+          '0': { label: 'Inactive', color: 'danger' }
+        }
+      }
+    }},
   ],
   form: [
     { key: 'name', label: 'Name', opt: { validators: [Validators.required, Validators.maxLength(255)] } },
@@ -72,10 +86,13 @@ export interface IUser {
     // defaults there to the tenant's `user_management.login_access_user`.
     { key: 'roleId', label: 'Role', opt: {} },
     { key: 'loginAccess', label: 'Can log in', opt: {} },
+    // Create defaults ON. On edit it is saved through its own endpoint (EditUserComponent).
+    { key: 'isActive', label: 'Active', defaultValue: true, opt: {} },
   ],
   search: [
     'name:like',
-    'email'
+    'email',
+    { key: 'isActive', label: 'Active', type: 'boolean' }
   ]
 })
 export class User extends BaseModel implements IUser {
@@ -89,6 +106,7 @@ export class User extends BaseModel implements IUser {
   public nationalId: string;
   public gender: string;
   public logged: boolean;
+  public isActive: boolean;
   /** Write-only, `POST /v1/users`: the role given on create. */
   public roleId?: string;
   /** Write-only, `POST /v1/users`: overrides the tenant's `login_access_user` for this user. */

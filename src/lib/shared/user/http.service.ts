@@ -21,6 +21,7 @@ export type IUserHttpServiceExtension = {
   invite: (id: string, body: IInviteUserPayload) => Observable<ICartesianResponse>;
   listApps: (id: string) => Observable<ICartesianResponse>;
   syncApps: (id: string, body: { appIds: string[] }) => Observable<ICartesianResponse>;
+  setActive: (id: string, body: { isActive: boolean }) => Observable<ICartesianResponse>;
 };
 
 @Injectable()
@@ -117,6 +118,12 @@ export class UserHttpService extends HttpService implements IHttpService<User, I
   /** The apps this user may sign in to, stored exactly. An empty list = no app. */
   @PUT('/users/{id}/apps')
   public syncApps(@Path('id') id: string, @Body body: { appIds: string[] }): Observable<any> {
+    return null;
+  }
+
+  /** The Active switch. Off signs the user out everywhere; 422 for yourself, an AI employee, a system record or the last manager. */
+  @PATCH('/users/{user_id}/active')
+  public setActive(@Path('user_id') id: string, @Body body: { isActive: boolean }): Observable<any> {
     return null;
   }
 }

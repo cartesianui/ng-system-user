@@ -55,4 +55,9 @@ export class UserSandbox extends Sandbox {
   syncUserApps(id: string, appIds: string[]): Observable<any> {
     return this.userHttpService.syncApps(id, { appIds });
   }
+
+  /** `PATCH /users/{id}/active`: the Active switch. The edit screen re-fetches the user afterwards. */
+  setUserActive(id: string, isActive: boolean): Observable<any> {
+    return this.userHttpService.setActive(id, { isActive });
+  }
 }
