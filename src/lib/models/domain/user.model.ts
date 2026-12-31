@@ -17,6 +17,12 @@ export const GenderMeta = enumMeta(Genders, {
   icons:  { male: 'fa-solid fa-mars', female: 'fa-solid fa-venus', other: 'fa-solid fa-genderless' },
 });
 
+/**
+ * Reads and changes a person's national ID number, on user and doctor records as on staff records (the API's
+ * `User::NATIONAL_ID_PERMISSION`). Without it the API leaves `nationalId` out, except on your own record.
+ */
+export const NATIONAL_ID_PERMISSION = 'manage:employee-national-id';
+
 export interface IUser {
   id?: string | undefined;
   name: string | undefined;
@@ -25,7 +31,8 @@ export interface IUser {
   nickname?: string | undefined;
   birth?: string | undefined;
   email?: string | undefined;
-  nationalId?: string | undefined;
+  /** Absent when the API hid it, null when none is saved. */
+  nationalId?: string | null | undefined;
   gender?: string | undefined;
   confirmed?: boolean | undefined;
   password?: string;
@@ -103,7 +110,7 @@ export class User extends BaseModel implements IUser {
   public birth: string;
   public confirmed: boolean;
   public email: string;
-  public nationalId: string;
+  public nationalId?: string | null;
   public gender: string;
   public logged: boolean;
   public isActive: boolean;

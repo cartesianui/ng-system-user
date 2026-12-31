@@ -28,14 +28,16 @@
                     </div>
                   </div>
                   <div class="row g-3">
-                    <div class="col-md-4">
-                      <div class="form-group mt-2">
-                        <with-validation>
-                          <label class="form-label">National ID</label>
-                          <input validate type="text" formControlName="nationalId" class="form-control" placeholder="National ID" maxlength="50" />
-                        </with-validation>
+                    @if (canEditNationalId) {
+                      <div class="col-md-4">
+                        <div class="form-group mt-2">
+                          <with-validation>
+                            <label class="form-label">National ID</label>
+                            <input validate type="text" formControlName="nationalId" class="form-control" placeholder="National ID" maxlength="50" />
+                          </with-validation>
+                        </div>
                       </div>
-                    </div>
+                    }
                     <div class="col-md-4">
                       <div class="form-group mt-2">
                         <with-validation>

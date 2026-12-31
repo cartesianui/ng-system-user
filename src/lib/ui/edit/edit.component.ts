@@ -3,7 +3,7 @@ import { AbstractControl, FormControl, FormGroup, ValidationErrors, ValidatorFn,
 import { BaseComponent, DatetimeService, RequestType } from '@cartesianui/platform-common';
 import { Role, Permission, PermissionsWidgetComponent, RolesLookupWidgetComponent, PermissionsLookupWidgetComponent, RolesWidgetComponent } from '@cartesianui/system-auth';
 import { ImagePickerComponent } from '@cartesianui/shared-gallery';
-import { User, UserApp, UserPermission, UserRole, tenantLoginAccess } from '../../models';
+import { NATIONAL_ID_PERMISSION, User, UserApp, UserPermission, UserRole, tenantLoginAccess } from '../../models';
 import { UserSandbox } from '../../user.sandbox';
 import { TabDirective } from 'ngx-bootstrap/tabs';
 import { FORM_IMPORTS } from '../../user.imports';
@@ -62,6 +62,15 @@ export class EditUserComponent extends BaseComponent implements OnDestroy {
 
   /** The tenant's `user_management.login_access_user`: the invite is offered only while it is on. */
   protected readonly canLogIn = tenantLoginAccess('user');
+
+  /** Without it the number is never sent. Someone opening their own record sees it read-only. */
+  protected readonly canEditNationalId =
+    this.appSession.isHostAdmin ||
+    this.appSession.isTenantAdmin ||
+    this.permissionCheckerService.isGranted(NATIONAL_ID_PERMISSION);
+
+  /** The API leaves the number out for someone who may not see it. */
+  protected readonly showNationalId = computed(() => this.user()?.nationalId !== undefined);
 
   /** True while an invite request is in flight; disables the button. */
   readonly inviting = signal(false);
@@ -136,8 +145,10 @@ export class EditUserComponent extends BaseComponent implements OnDestroy {
           birth: this.formGroup.controls.birth.value
             ? DatetimeService.fromJSDate(new Date(this.formGroup.controls.birth.value)).toISO()
             : null,
-          // Blank clears it: `PATCH {"national_id": null}`.
-          nationalId: this.formGroup.controls.nationalId.value || null
+          // Sent only from a box the operator could fill in. Blank clears it: `PATCH {"national_id": null}`.
+          ...(this.canEditNationalId && this.showNationalId()
+            ? { nationalId: this.formGroup.controls.nationalId.value || null }
+            : {})
         })
       );
     }

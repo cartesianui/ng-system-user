@@ -72,14 +72,16 @@
                           </with-validation>
                         </div>
                       </div>
-                      <div class="col-md-6">
-                        <div class="form-group">
-                          <with-validation>
-                            <label class="form-label">National ID</label>
-                            <input validate type="text" formControlName="nationalId" class="form-control" placeholder="National ID" maxlength="50" />
-                          </with-validation>
+                      @if (showNationalId()) {
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <with-validation>
+                              <label class="form-label">National ID</label>
+                              <input validate type="text" formControlName="nationalId" class="form-control" placeholder="National ID" maxlength="50" [readonly]="!canEditNationalId" />
+                            </with-validation>
+                          </div>
                         </div>
-                      </div>
+                      }
                       <div class="col-md-6">
                         <div class="form-group">
                           <with-validation>

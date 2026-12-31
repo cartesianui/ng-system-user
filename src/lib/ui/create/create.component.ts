@@ -4,7 +4,7 @@ import { ENTITY_CONSTRUCTOR, FormBaseComponent, RequestType } from '@cartesianui
 import { RequestCriteriaFactory } from '@cartesianui/platform-core';
 import { AuthorizationSandbox } from '@cartesianui/system-auth';
 import { UserSandbox } from '../../user.sandbox';
-import { User } from '../../models';
+import { NATIONAL_ID_PERMISSION, User } from '../../models';
 import { FORM_IMPORTS } from '../../user.imports';
 
 declare const cartesian: any;
@@ -48,6 +48,12 @@ export class CreateUserComponent extends FormBaseComponent<User> implements OnIn
 
   /** Mirrors the "Can log in" checkbox; username and password are shown only while it is on. */
   protected readonly canLogIn = signal(true);
+
+  /** Without it the National ID box is hidden and never sent; the API refuses a number with a 422. */
+  protected readonly canEditNationalId =
+    this.appSession.isHostAdmin ||
+    this.appSession.isTenantAdmin ||
+    this.permissionCheckerService.isGranted(NATIONAL_ID_PERMISSION);
 
   private readonly busyEffect = effect(() => {
     this.handleFormBusyState(this.sb.user.createState());
@@ -98,6 +104,9 @@ export class CreateUserComponent extends FormBaseComponent<User> implements OnIn
     if (!entity.loginAccess) {
       delete (entity as any).password;
       delete (entity as any).confirmPassword;
+    }
+    if (!this.canEditNationalId) {
+      delete (entity as any).nationalId;
     }
     this.sb.user.create(entity);
   }
